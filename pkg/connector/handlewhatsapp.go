@@ -5,6 +5,8 @@ import (
 	"errors"
 	"time"
 
+	"github.com/rs/zerolog"
+
 	waTypes "go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
 
@@ -36,6 +38,8 @@ func (m *MetaClient) e2eeEventHandler(rawEvt any) bool {
 			return false
 		}
 		return m.Main.Bridge.QueueRemoteEvent(m.UserLogin, &WAMessageEvent{FBMessage: evt, m: m}).Success
+	case *events.UndecryptableMessage:
+		logUndecryptableEnvelope(log, evt)
 	case *events.ChatPresence:
 		m.handleWAChatPresence(m.Main.Bridge.BackgroundCtx, evt)
 	case *events.Receipt:
@@ -181,6 +185,31 @@ func (m *MetaClient) e2eeEventHandler(rawEvt any) bool {
 		log.Debug().Type("event_type", rawEvt).Msg("Unhandled WhatsApp event")
 	}
 	return true
+}
+
+// logUndecryptableEnvelope retains the bridge's existing event behavior and
+// emits diagnostics only when whatsmeow reports an actual decrypt failure.
+// No public key bytes, private keys, encrypted data, or message body is logged.
+func logUndecryptableEnvelope(log zerolog.Logger, evt *events.UndecryptableMessage) {
+	if evt == nil || evt.FailureEnvelope == nil {
+		return
+	}
+	diag := evt.FailureEnvelope
+	failure := log.Warn().
+		Str("cipher_type", diag.CipherType).
+		Str("message_id", evt.Info.ID).
+		Str("source", evt.Info.SourceString())
+	if diag.IdentityKeySHA256 != "" && diag.BaseKeySHA256 != "" {
+		failure = failure.
+			Uint32("registration_id", diag.RegistrationID).
+			Uint32("signed_prekey_id", diag.SignedPreKeyID).
+			Str("identity_key_sha256", diag.IdentityKeySHA256).
+			Str("base_key_sha256", diag.BaseKeySHA256)
+		if diag.PreKeyID != nil {
+			failure = failure.Uint32("prekey_id", *diag.PreKeyID)
+		}
+	}
+	failure.Msg("E2EE decryption failed: public envelope metadata")
 }
 
 func (m *MetaClient) handleWAChatPresence(ctx context.Context, evt *events.ChatPresence) {

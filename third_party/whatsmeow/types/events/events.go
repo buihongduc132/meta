@@ -298,8 +298,24 @@ const (
 // and it's decryptable, then it will be emitted as a normal Message event.
 //
 // The UndecryptableMessage event may also be repeated if the resent message is also undecryptable.
+// DecryptFailureEnvelope contains only safe, public metadata from an encrypted
+// message whose decryption failed. Key fingerprints are SHA-256 of public keys,
+// never private keys, ciphertext or plaintext. A nil pointer means the data was
+// unavailable (e.g. non-prekey ciphertext or a malformed envelope).
+type DecryptFailureEnvelope struct {
+	CipherType        string
+	RegistrationID    uint32
+	PreKeyID          *uint32
+	SignedPreKeyID    uint32
+	IdentityKeySHA256 string
+	BaseKeySHA256     string
+}
+
 type UndecryptableMessage struct {
 	Info types.MessageInfo
+	// FailureEnvelope is populated only on decryption failures, not on ordinary
+	// successful messages or intentionally unavailable messages.
+	FailureEnvelope *DecryptFailureEnvelope
 
 	// IsUnavailable is true if the recipient device didn't send a ciphertext to this device at all
 	// (as opposed to sending a ciphertext, but the ciphertext not being decryptable).

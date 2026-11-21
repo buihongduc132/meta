@@ -41,6 +41,38 @@ import (
 
 var pbSerializer = store.SignalProtobufSerializer
 
+// decryptFailureEnvelope parses public pre-key metadata only after a failure.
+// Invalid pre-key bytes still report the cipher type without exposing payloads.
+func decryptFailureEnvelope(encType string, child *waBinary.Node) *events.DecryptFailureEnvelope {
+	out := &events.DecryptFailureEnvelope{CipherType: encType}
+	if encType != "pkmsg" || child == nil {
+		return out
+	}
+	content, ok := child.Content.([]byte)
+	if !ok {
+		return out
+	}
+	prekey, err := protocol.NewPreKeySignalMessageFromBytes(content, pbSerializer.PreKeySignalMessage, pbSerializer.SignalMessage)
+	if err != nil || prekey == nil {
+		return out
+	}
+	out.RegistrationID = prekey.RegistrationID()
+	out.SignedPreKeyID = prekey.SignedPreKeyID()
+	if id := prekey.PreKeyID(); id != nil && !id.IsEmpty {
+		val := id.Value
+		out.PreKeyID = &val
+	}
+	if id := prekey.IdentityKey(); id != nil {
+		sum := sha256.Sum256(id.Serialize())
+		out.IdentityKeySHA256 = hex.EncodeToString(sum[:])
+	}
+	if key := prekey.BaseKey(); key != nil {
+		sum := sha256.Sum256(key.Serialize())
+		out.BaseKeySHA256 = hex.EncodeToString(sum[:])
+	}
+	return out
+}
+
 func (cli *Client) handleEncryptedMessage(ctx context.Context, node *waBinary.Node) {
 	info, err := cli.parseMessageInfo(node)
 	if err != nil {
@@ -434,6 +466,7 @@ func (cli *Client) decryptMessages(ctx context.Context, info *types.MessageInfo,
 			}
 			cli.dispatchEvent(&events.UndecryptableMessage{
 				Info:            *info,
+				FailureEnvelope: decryptFailureEnvelope(encType, &child),
 				IsUnavailable:   isUnavailable,
 				DecryptFailMode: events.DecryptFailMode(ag.OptionalString("decrypt-fail")),
 			})
