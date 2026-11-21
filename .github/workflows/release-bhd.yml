@@ -9,7 +9,10 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    container: dock.mau.dev/tulir/gomuks-build-docker:linux-amd64
+    # Exact image used by successful bhd3 build 43575877564.
+    # The floating linux-amd64 tag drifted to sha256:69fe3764 on 2026-11-21
+    # and lost the olm/olm.h header, breaking release 44932571327.
+    container: dock.mau.dev/tulir/gomuks-build-docker@sha256:8cc6453dde63ac865cab8410ad39f72376c38ef977284a87be3553bc22dd5de6
     steps:
       - uses: actions/checkout@v4
       - name: build
@@ -29,4 +32,4 @@ jobs:
           files: |
             mautrix-meta-amd64
             mautrix-meta-amd64.sha256sum
-          body: "Patched mautrix/meta v0.2610.0 (base 3c16226). bhd1: keep WADeviceID on re-login. bhd2: + one-shot env-gated E2EE re-registration (MAUTRIX_META_E2EE_REREGISTER=1). bhd3: + vendored whatsmeow with env-gated capture of failing prekey messages (WHATSMEOW_DUMP_FAILED_PKMSG_DIR)."
+          body: "Patched mautrix/meta v0.2610.0 (base 3c16226). bhd1: keep WADeviceID on re-login. bhd2: + one-shot env-gated E2EE re-registration (MAUTRIX_META_E2EE_REREGISTER=1). bhd3: + vendored whatsmeow with env-gated prekey capture (WHATSMEOW_DUMP_FAILED_PKMSG_DIR). bhd5: + public envelope diagnostics on decrypt failure (registration/prekey IDs and SHA-256 public key fingerprints; no plaintext or private keys)."
