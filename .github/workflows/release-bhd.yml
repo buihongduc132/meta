@@ -3,18 +3,34 @@
 name: release-bhd
 on:
   push:
+    branches: ["fix/meta-envelope-diagnostics-bhd4"] # validate without a release
     tags: ["v*-bhd*"]
 permissions:
   contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
-    # Exact image used by successful bhd3 build 43575877564.
-    # The floating linux-amd64 tag drifted to sha256:69fe3764 on 2026-11-21
-    # and lost the olm/olm.h header, breaking release 44932571327.
-    container: dock.mau.dev/tulir/gomuks-build-docker@sha256:8cc6453dde63ac865cab8410ad39f72376c38ef977284a87be3553bc22dd5de6
+    # Restore libolm headers explicitly: upstream image tag drifted on Nov 21
+    # and removed olm/olm.h. Older successful digest was no longer available.
+    container: dock.mau.dev/tulir/gomuks-build-docker:linux-amd64
     steps:
       - uses: actions/checkout@v4
+      - name: ensure libolm development headers
+        run: |
+          set -eu
+          cat /etc/os-release
+          if [ ! -f /usr/include/olm/olm.h ]; then
+            if command -v apt-get >/dev/null; then
+              apt-get update -qq
+              DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends libolm-dev
+            elif command -v apk >/dev/null; then
+              apk add --no-cache olm-dev
+            else
+              echo 'No package manager can provide required libolm headers' >&2
+              exit 1
+            fi
+          fi
+          test -f /usr/include/olm/olm.h
       - name: build
         env:
           GOTOOLCHAIN: auto
@@ -27,6 +43,7 @@ jobs:
           ./mautrix-meta-amd64 --version
           sha256sum mautrix-meta-amd64 | tee mautrix-meta-amd64.sha256sum
       - name: release
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           files: |
