@@ -704,7 +704,7 @@ func (int *DangerousInternalClient) ClearDelayedMessageRequests() {
 }
 
 func (int *DangerousInternalClient) SendRetryReceipt(ctx context.Context, node *waBinary.Node, info *types.MessageInfo, forceIncludeIdentity bool) {
-	int.c.sendRetryReceipt(ctx, node, info, forceIncludeIdentity)
+	int.c.sendRetryReceipt(ctx, node, info, forceIncludeIdentity, nil)
 }
 
 func (int *DangerousInternalClient) SendNewsletter(ctx context.Context, to types.JID, id types.MessageID, message *waE2E.Message, mediaID string, timings *MessageDebugTimings) ([]byte, error) {

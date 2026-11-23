@@ -469,7 +469,7 @@ func (cli *Client) clearDelayedMessageRequests() {
 }
 
 // sendRetryReceipt sends a retry receipt for an incoming message.
-func (cli *Client) sendRetryReceipt(ctx context.Context, node *waBinary.Node, info *types.MessageInfo, forceIncludeIdentity bool) {
+func (cli *Client) sendRetryReceipt(ctx context.Context, node *waBinary.Node, info *types.MessageInfo, forceIncludeIdentity bool, decryptErr error) {
 	id, _ := node.Attrs["id"].(string)
 	children := node.GetChildren()
 	var retryCountInMsg int
@@ -489,6 +489,16 @@ func (cli *Client) sendRetryReceipt(ctx context.Context, node *waBinary.Node, in
 	if retryCount >= 5 {
 		cli.Log.Warnf("Not sending any more retry receipts for %s", id)
 		return
+	}
+	// Only suppress repeated confirmed crypto/MAC failures on Messenger. Normal
+	// WhatsApp and ordinary retryable network/decrypt errors are unchanged.
+	if cli.MessengerConfig != nil && isRetryStormMacFailure(decryptErr) {
+		if allowed, firstSuppressed := cli.retryStormGuard.allow(info.Sender, time.Now()); !allowed {
+			if firstSuppressed {
+				cli.Log.Errorf("ALERT Facebook E2EE retry storm: stopped retry receipts for peer device %s after %d attempts in %s; investigate stale session", info.Sender, retryStormLimit, retryStormWindow)
+			}
+			return
+		}
 	}
 	if retryCount == 1 {
 		if cli.SynchronousAck {
