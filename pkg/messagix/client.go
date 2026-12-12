@@ -95,13 +95,14 @@ func NewClient(cookies *cookies.Cookies, logger zerolog.Logger, cfg *Config) *Cl
 		GetCookies: func() string {
 			return cli.GetCookies().String()
 		},
-		OnConnect: cli.onSocketConnect,
-		Origin:    cli.GetEndpoint("base_url"),
-		WSURL:     cli.GetEndpoint("dgw_lightspeed"),
-		DialOpts:  *cli.http.GetWebsocketDialer(),
-		Log:       logger.With().Str("socket", "main").Logger(),
-		Facebook:  true,
-		LoggingID: true,
+		OnConnect:   cli.onSocketConnect,
+		Origin:      cli.GetEndpoint("base_url"),
+		WSURL:       cli.GetEndpoint("dgw_lightspeed"),
+		DialOpts:    *cli.http.GetWebsocketDialer(),
+		GetDialOpts: cli.http.GetWebsocketDialer,
+		Log:         logger.With().Str("socket", "main").Logger(),
+		Facebook:    true,
+		LoggingID:   true,
 	})
 
 	return cli
