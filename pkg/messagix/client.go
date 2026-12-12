@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -99,6 +100,9 @@ func NewClient(cookies *cookies.Cookies, logger zerolog.Logger, cfg *Config) *Cl
 		Origin:    cli.GetEndpoint("base_url"),
 		WSURL:     cli.GetEndpoint("dgw_lightspeed"),
 		DialOpts:  *cli.http.GetWebsocketDialer(),
+		GetHTTPClient: func() *http.Client {
+			return cli.http.GetWebsocketDialer().HTTPClient
+		},
 		Log:       logger.With().Str("socket", "main").Logger(),
 		Facebook:  true,
 		LoggingID: true,

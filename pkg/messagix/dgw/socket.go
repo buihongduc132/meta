@@ -38,11 +38,15 @@ import (
 )
 
 type SocketOptions struct {
-	GetCookies     func() string
-	OnConnect      func(context.Context, func(error)) error
-	Origin         string
-	WSURL          string
-	DialOpts       websocket.DialOptions
+	GetCookies func() string
+	OnConnect  func(context.Context, func(error)) error
+	Origin     string
+	WSURL      string
+	DialOpts   websocket.DialOptions
+	// GetHTTPClient returns the current websocket-handshake client. It is
+	// called on every Connect so a proxy set after NewSocket (SetProxy
+	// rebuilds the client) is honoured; DialOpts.HTTPClient is a stale copy.
+	GetHTTPClient  func() *http.Client
 	HTTPStream     *HTTPStreamOptions
 	Log            zerolog.Logger
 	Facebook       bool
@@ -210,6 +214,11 @@ func (s *Socket) Connect(ctx context.Context) (err error) {
 		}
 	} else {
 		s.DialOpts.HTTPHeader = s.getConnHeaders()
+		if s.GetHTTPClient != nil {
+			if hc := s.GetHTTPClient(); hc != nil {
+				s.DialOpts.HTTPClient = hc
+			}
+		}
 		wsConn, resp, dialErr := websocket.Dial(ctx, s.getConnURL(), &s.DialOpts)
 		if dialErr != nil {
 			if resp != nil {
