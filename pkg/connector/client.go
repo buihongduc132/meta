@@ -71,6 +71,8 @@ type MetaClient struct {
 	lastStateSave     time.Time
 	lastStateSaveLock sync.Mutex
 
+	undecryptedRead undecryptedReader
+
 	E2EEClient      *whatsmeow.Client
 	WADevice        *store.Device
 	e2eeConnectLock sync.Mutex

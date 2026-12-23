@@ -3,6 +3,7 @@ package connector
 import (
 	"context"
 	"errors"
+	"os"
 	"time"
 
 	waTypes "go.mau.fi/whatsmeow/types"
@@ -177,10 +178,24 @@ func (m *MetaClient) e2eeEventHandler(rawEvt any) bool {
 				},
 			})
 		}
+	case *events.UndecryptableMessage:
+		go m.markUndecryptedRead(m.E2EEClient, evt)
 	default:
 		log.Debug().Type("event_type", rawEvt).Msg("Unhandled WhatsApp event")
 	}
 	return true
+}
+
+func (m *MetaClient) markUndecryptedRead(marker e2eeReadMarker, evt *events.UndecryptableMessage) {
+	ctx, cancel := context.WithTimeout(m.Main.Bridge.BackgroundCtx, 30*time.Second)
+	defer cancel()
+	sent, err := m.undecryptedRead.markRead(ctx, marker, evt, os.Getenv(envMarkUndecryptedReadChats), time.Now())
+	log := m.UserLogin.Log.With().Str("chat_id", evt.Info.Chat.User).Str("message_id", evt.Info.ID).Logger()
+	if err != nil {
+		log.Warn().Err(err).Msg("Failed to mark undecrypted message as read")
+	} else if sent {
+		log.Info().Msg("Marked undecrypted message as read")
+	}
 }
 
 func (m *MetaClient) handleWAChatPresence(ctx context.Context, evt *events.ChatPresence) {

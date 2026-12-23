@@ -29,4 +29,4 @@ jobs:
           files: |
             mautrix-meta-amd64
             mautrix-meta-amd64.sha256sum
-          body: "Patched mautrix/meta v0.2610.0 (base 3c16226). bhd5: DGW websocket honours the proxy (dgw socket resolved a stale proxy-less client); built with -tags goolm (CI image lost libolm). bhd1: keep WADeviceID on re-login. bhd2: + one-shot env-gated E2EE re-registration (MAUTRIX_META_E2EE_REREGISTER=1). bhd3: + vendored whatsmeow with env-gated capture of failing prekey messages (WHATSMEOW_DUMP_FAILED_PKMSG_DIR)."
+          body: "Patched mautrix/meta v0.2610.0 (base 3c16226). bhd5: DGW websocket honours the proxy (dgw socket resolved a stale proxy-less client); built with -tags goolm (CI image lost libolm). bhd1: keep WADeviceID on re-login. bhd2: + one-shot env-gated E2EE re-registration (MAUTRIX_META_E2EE_REREGISTER=1). bhd3: + vendored whatsmeow with env-gated capture of failing prekey messages (WHATSMEOW_DUMP_FAILED_PKMSG_DIR). bhd6: env-gated read receipt for undecryptable messages in listed chats (MAUTRIX_META_MARK_UNDECRYPTED_READ_CHATS)."
